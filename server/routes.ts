@@ -130,7 +130,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          model: "pixtral-12b-2409",
+          model: "mistral-ocr-latest",
           messages: [
             {
               role: "user",
