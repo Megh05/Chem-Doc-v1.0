@@ -45,14 +45,30 @@ export function OCRReview({
       return;
     }
 
+    if (!supplierDocument) {
+      toast({
+        title: "No Document",
+        description: "Please upload a supplier document first.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsProcessing(true);
     try {
+      console.log("Starting OCR processing...");
       const response = await apiRequest("POST", "/api/ocr", {
         content: supplierDocument,
         apiKey,
       });
       
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'OCR request failed');
+      }
+      
       const result = await response.json();
+      console.log("OCR result:", result);
       onOcrResult(result);
       
       toast({
@@ -60,9 +76,11 @@ export function OCRReview({
         description: "Text extraction completed successfully.",
       });
     } catch (error) {
+      console.error("OCR Error:", error);
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
       toast({
         title: "OCR Failed",
-        description: "Failed to extract text from document. Please check your API key.",
+        description: `Failed to extract text: ${errorMessage}`,
         variant: "destructive",
       });
     } finally {
@@ -90,9 +108,12 @@ export function OCRReview({
             OCR Text Review
           </h2>
           {isProcessing && (
-            <div className="flex items-center space-x-2 text-blue-600">
-              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
-              <span className="text-sm">Processing...</span>
+            <div className="flex items-center space-x-3 text-blue-600 bg-blue-50 px-3 py-2 rounded-lg">
+              <div className="animate-spin rounded-full h-5 w-5 border-2 border-blue-600 border-t-transparent"></div>
+              <div className="flex flex-col">
+                <span className="text-sm font-medium">Processing with Mistral AI...</span>
+                <span className="text-xs text-blue-500">Extracting text from your document</span>
+              </div>
             </div>
           )}
         </div>
@@ -138,14 +159,33 @@ export function OCRReview({
         {!ocrResult && !isProcessing && (
           <div className="text-center py-8">
             <AlertCircle className="mx-auto text-gray-400 mb-4" size={48} />
-            <p className="text-gray-500">Waiting for document processing...</p>
+            <p className="text-gray-500 mb-2">Waiting for document processing...</p>
+            {!apiKey && (
+              <p className="text-red-500 text-sm mb-4">Please configure your Mistral API key in settings first</p>
+            )}
             <button
-              className="mt-4 bg-primary text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors font-medium"
+              className="bg-primary text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50"
               onClick={processOCR}
+              disabled={!apiKey}
               data-testid="button-retry-ocr"
             >
-              Retry OCR
+              {!apiKey ? "Configure API Key First" : "Start OCR Processing"}
             </button>
+          </div>
+        )}
+
+        {isProcessing && (
+          <div className="text-center py-12">
+            <div className="inline-flex items-center space-x-4 bg-blue-50 px-8 py-6 rounded-xl">
+              <div className="animate-spin rounded-full h-8 w-8 border-4 border-blue-600 border-t-transparent"></div>
+              <div className="text-left">
+                <p className="text-lg font-medium text-blue-900">Processing Document...</p>
+                <p className="text-sm text-blue-600">Using Mistral AI Vision to extract text</p>
+                <div className="mt-2 bg-blue-200 h-2 rounded-full overflow-hidden">
+                  <div className="bg-blue-600 h-full animate-pulse rounded-full" style={{width: '70%'}}></div>
+                </div>
+              </div>
+            </div>
           </div>
         )}
       </div>

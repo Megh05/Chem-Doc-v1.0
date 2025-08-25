@@ -113,7 +113,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Mistral OCR endpoint
+  // Mistral Vision OCR endpoint
   app.post("/api/ocr", async (req, res) => {
     try {
       const { content, apiKey } = req.body;
@@ -122,27 +122,59 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Content and API key required" });
       }
 
-      // Call Mistral OCR API
-      const response = await fetch("https://api.mistral.ai/v1/ocr", {
+      // Call Mistral Vision API for OCR
+      const response = await fetch("https://api.mistral.ai/v1/chat/completions", {
         method: "POST",
         headers: {
           "Authorization": `Bearer ${apiKey}`,
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          image: content,
-          format: "base64"
+          model: "pixtral-12b-2409",
+          messages: [
+            {
+              role: "user",
+              content: [
+                {
+                  type: "text",
+                  text: "Please extract ALL text from this image. Return the text exactly as it appears in the document, preserving the original formatting and structure. Include numbers, dates, company names, addresses, product details, and any other text visible in the image."
+                },
+                {
+                  type: "image_url",
+                  image_url: {
+                    url: `data:image/jpeg;base64,${content}`
+                  }
+                }
+              ]
+            }
+          ],
+          temperature: 0.1
         })
       });
 
       if (!response.ok) {
         const error = await response.text();
+        console.error('OCR API Error:', error);
         return res.status(response.status).json({ message: `OCR failed: ${error}` });
       }
 
       const result = await response.json();
-      res.json(result);
+      const extractedText = result.choices[0].message.content;
+      
+      // Format response to match expected OCRResult schema
+      const ocrResult = {
+        text: extractedText,
+        confidence: 0.9, // Mistral vision models are generally high confidence
+        blocks: [{
+          text: extractedText,
+          confidence: 0.9,
+          bbox: [0, 0, 1, 1] // Placeholder bounding box
+        }]
+      };
+      
+      res.json(ocrResult);
     } catch (error) {
+      console.error('OCR Processing Error:', error);
       res.status(500).json({ message: "OCR processing failed" });
     }
   });

@@ -51,23 +51,32 @@ export function LLMMappingComponent({
 
     setIsProcessing(true);
     try {
+      console.log("Starting LLM mapping...", { templateFields, textLength: ocrResult.text.length });
       const response = await apiRequest("POST", "/api/llm-mapping", {
         text: ocrResult.text,
         templateFields,
         apiKey,
       });
       
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'LLM mapping request failed');
+      }
+      
       const result = await response.json();
+      console.log("LLM mapping result:", result);
       onLlmMappings(result.mappings || []);
       
       toast({
-        title: "Field Mapping Complete",
+        title: "AI Field Mapping Complete",
         description: `Mapped ${result.mappings?.length || 0} fields with AI assistance.`,
       });
     } catch (error) {
+      console.error("LLM Mapping Error:", error);
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
       toast({
         title: "Mapping Failed",
-        description: "Failed to generate field mappings. Please check your API key.",
+        description: `Failed to generate field mappings: ${errorMessage}`,
         variant: "destructive",
       });
     } finally {
@@ -104,9 +113,12 @@ export function LLMMappingComponent({
             AI Field Mapping
           </h2>
           {isProcessing && (
-            <div className="flex items-center space-x-2 text-blue-600">
-              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
-              <span className="text-sm">Analyzing...</span>
+            <div className="flex items-center space-x-3 text-blue-600 bg-blue-50 px-3 py-2 rounded-lg">
+              <div className="animate-spin rounded-full h-5 w-5 border-2 border-blue-600 border-t-transparent"></div>
+              <div className="flex flex-col">
+                <span className="text-sm font-medium">AI Mapping in Progress...</span>
+                <span className="text-xs text-blue-500">Mistral AI is analyzing your document</span>
+              </div>
             </div>
           )}
         </div>
@@ -191,14 +203,33 @@ export function LLMMappingComponent({
         {!llmMappings.length && !isProcessing && templateFields.length > 0 && (
           <div className="text-center py-8">
             <AlertCircle className="mx-auto text-gray-400 mb-4" size={48} />
-            <p className="text-gray-500">AI field mapping not started yet.</p>
+            <p className="text-gray-500 mb-2">AI field mapping not started yet.</p>
+            {!apiKey && (
+              <p className="text-red-500 text-sm mb-4">Please configure your Mistral API key in settings first</p>
+            )}
             <button
-              className="mt-4 bg-primary text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors font-medium"
+              className="bg-primary text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50"
               onClick={processLLMMapping}
+              disabled={!apiKey}
               data-testid="button-retry-mapping"
             >
-              Start AI Mapping
+              {!apiKey ? "Configure API Key First" : "Start AI Field Mapping"}
             </button>
+          </div>
+        )}
+
+        {isProcessing && (
+          <div className="text-center py-12">
+            <div className="inline-flex items-center space-x-4 bg-blue-50 px-8 py-6 rounded-xl">
+              <div className="animate-spin rounded-full h-8 w-8 border-4 border-blue-600 border-t-transparent"></div>
+              <div className="text-left">
+                <p className="text-lg font-medium text-blue-900">AI Analysis in Progress...</p>
+                <p className="text-sm text-blue-600">Mistral AI is mapping fields intelligently</p>
+                <div className="mt-2 bg-blue-200 h-2 rounded-full overflow-hidden">
+                  <div className="bg-blue-600 h-full animate-pulse rounded-full" style={{width: '80%'}}></div>
+                </div>
+              </div>
+            </div>
           </div>
         )}
       </div>
