@@ -24,6 +24,14 @@ export function DocumentUpload({
   const handleSupplierUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
+      // Check file size (50MB limit)
+      const maxSize = 50 * 1024 * 1024; // 50MB in bytes
+      if (file.size > maxSize) {
+        alert("File is too large. Please select a file smaller than 50MB.");
+        event.target.value = ''; // Clear the input
+        return;
+      }
+
       const reader = new FileReader();
       reader.onload = (e) => {
         const base64 = (e.target?.result as string)?.split(',')[1];
@@ -36,6 +44,14 @@ export function DocumentUpload({
   const handleTemplateUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
+      // Check file size (50MB limit)
+      const maxSize = 50 * 1024 * 1024; // 50MB in bytes
+      if (file.size > maxSize) {
+        alert("File is too large. Please select a file smaller than 50MB.");
+        event.target.value = ''; // Clear the input
+        return;
+      }
+
       const reader = new FileReader();
       reader.onload = (e) => {
         const base64 = (e.target?.result as string)?.split(',')[1];
